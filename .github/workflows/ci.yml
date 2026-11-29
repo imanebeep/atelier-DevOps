@@ -76,3 +76,55 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+    rollback:
+    name: rollback
+    needs: [build-and-test, deploy]
+    if: failure() && needs.deploy.result == 'failure'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.rollback_deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout stable version
+        uses: actions/checkout@v4
+        with:
+          ref: stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: angular-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: angular-app
+        run: npm ci
+
+      - name: Restore production environment
+        working-directory: angular-app
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          cat > src/environments/environment.prod.ts <<EOF
+          export const environment = {
+            production: true,
+            supabaseUrl: "${SUPABASE_URL}",
+            supabaseAnonKey: "${SUPABASE_ANON_KEY}"
+          };
+          EOF
+
+      - name: Rebuild stable version
+        working-directory: angular-app
+        run: npm run build -- --configuration production --base-href="/atelier-DevOps/"
+
+      - name: Upload stable artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: angular-app/dist/angular-app/browser
+
+      - name: Redeploy stable version
+        id: rollback_deployment
+        uses: actions/deploy-pages@v4
