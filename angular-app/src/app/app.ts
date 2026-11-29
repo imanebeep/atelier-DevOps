@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
@@ -8,6 +9,7 @@ import { RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly apiUrl = environment.apiUrl;
   protected readonly title = signal('angular-app');
   private testLintError(): number {
     const unusedVariable = 10;
