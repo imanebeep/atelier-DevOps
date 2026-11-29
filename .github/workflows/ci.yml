@@ -59,6 +59,17 @@ jobs:
       - name: Production build
         run: npm run build -- --configuration production --base-href="/atelier-DevOps/"
 
+      - name: Build Docker image
+        run: docker build --build-arg BASE_HREF=/atelier-DevOps/ -t angular-app:latest .
+
+      - name: Create container
+        run: docker create --name temp angular-app:latest
+
+      - name: Copy dist folder
+        run: |
+          docker cp temp:/usr/share/nginx/html/. ./dist/angular-app/browser/
+          docker rm temp
+
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
