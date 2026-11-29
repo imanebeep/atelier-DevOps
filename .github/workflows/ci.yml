@@ -76,7 +76,8 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-    rollback:
+
+  rollback:
     name: rollback
     needs: [build-and-test, deploy]
     if: failure() && needs.deploy.result == 'failure'
